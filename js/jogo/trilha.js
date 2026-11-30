@@ -1079,7 +1079,15 @@ function pathMapEl(u, unitNodes, all, done, cur, unitLocked, color, onCurrent){
   });
   return map;
 }
+/* barra de cima transparente: só ganha um fundo suave (degradê) depois que a página rola */
+let _scrollMarkOn = false;
+function watchScrolledMark(){
+  if(_scrollMarkOn) return; _scrollMarkOn = true;
+  const upd = ()=> document.documentElement.classList.toggle('is-scrolled', window.scrollY > 12);
+  window.addEventListener('scroll', upd, {passive:true}); upd();
+}
 function pathScreen(){
+  watchScrolledMark();
   const wrap = document.createElement('div');
   const bar = topbar('Trilha', true, ()=>go('home'));
   bar.appendChild(statusPills());
