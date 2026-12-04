@@ -10,6 +10,9 @@
    maior que o anterior.
    ========================================================= */
 const NEWS = [
+  {v:40, date:'2026-12-05', title:'Alternativas mais caprichadas', items:[
+    {ico:'🎯', t:'Alternativas parecidas com a certa', d:'As alternativas erradas agora ficam pertinho da resposta certa (27000, 26800, 27200…) e trazem erros comuns, como algarismos trocados ou a vírgula no lugar errado. Não dá mais pra acertar no chute: faça a conta!', go:'path'}
+  ]},
   {v:39, date:'2026-12-05', title:'Menos perguntas repetidas', items:[
     {ico:'🔀', t:'Perguntas variadas na Trilha', d:'Cada fase agora passa por tipos diferentes de pergunta antes de repetir algum, e evita duas perguntas seguidas com o mesmo enunciado mudando só os números.', go:'path'},
     {ico:'➕', t:'Mais tipos de pergunta', d:'Entraram perguntas novas em mais de 40 níveis: sequências com figuras, bactérias e pH em logaritmos, apertos de mão em combinatória, roda-gigante no ciclo trigonométrico e muito mais.'}

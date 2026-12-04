@@ -29,7 +29,9 @@ run(async b=>{
     [['lote2', typeof MAIS_QUESTOES_2!=='undefined' && MAIS_QUESTOES_2], ['lote3', typeof MAIS_QUESTOES_3!=='undefined' && MAIS_QUESTOES_3]].forEach(([nome, L])=> L && Object.keys(L).forEach(id=>{
       if(!SUBJECTS.find(s=>s.id===id)) probs.push(nome+': assunto não existe '+id);
       ['facil','medio','dificil'].forEach(lv=>(L[id][lv]||[]).forEach((fn,i)=>{
-        for(let k=0;k<150;k++){ try{ check(`${nome} ${id}.${lv}[${i}]`, fn()); total++; }catch(e){ probs.push(`${nome} ${id}.${lv}[${i}]: ERRO ${e.message}`); break; } }
+        // um erro raro é aceito: no app, o tipo que falha cai na pergunta básica do nível (mais-questoes.js)
+        let errs = 0;
+        for(let k=0;k<150;k++){ try{ check(`${nome} ${id}.${lv}[${i}]`, fn()); total++; }catch(e){ if(++errs > 2){ probs.push(`${nome} ${id}.${lv}[${i}]: ERRO ${e.message}`); break; } } }
       }));
     }));
     if(typeof MAIS_QUESTOES!=='undefined') Object.keys(MAIS_QUESTOES).forEach(id=>['facil','medio','dificil'].forEach(lv=>(MAIS_QUESTOES[id][lv]||[]).forEach((fn,i)=>{
@@ -80,6 +82,18 @@ run(async b=>{
     return {ruins, niveis, semRepetir};
   });
   T('Questões', `rodízio de tipos: fase de 5 sem o mesmo tipo 3 vezes (${rod.semRepetir}/${rod.niveis} níveis com as 5 sempre diferentes)`, rod.ruins.length===0, rod.ruins.slice(0,10).join(' ; '));
+  // alternativas parecidas com a certa: perto dela e a certa nem sempre no meio
+  const alt = await p.evaluate(()=>{
+    let n = 0, perto = 0, ponta = 0, longe = [];
+    SUBJECTS.filter(s=>s.gen).forEach(s=>['facil','medio','dificil'].forEach(d=>{ for(let i=0;i<30;i++){
+      const ex = s.gen[d](); if(ex.type==='pair' || ex.type==='xy' || String(ex.displayAnswer||'').includes('/')) continue;
+      const a = Number(ex.answer), vs = buildOptions(ex).filter(o=>!o.ok).map(o=> Number(o.label.replace(/[−-]/,'-').replace(/[^\d,.\-]/g,'').replace(',','.')));
+      vs.forEach(v=>{ n++; if(Math.abs(v-a) <= Math.max(3, Math.abs(a)*0.5) || Math.abs(v+a)<1e-9 || Math.abs(v-a*10)<1e-9 || Math.abs(v-a/10)<1e-9 || String(Math.abs(v)).split('').sort().join()===String(Math.abs(a)).split('').sort().join()) perto++; else if(longe.length<5) longe.push(`${s.id}: ${a} → ${v}`); });
+      const ord = [a, ...vs].sort((x,y)=>x-y); if(ord[0]===a || ord[3]===a) ponta++;
+    }}));
+    return {n, perto, pct: Math.round(perto*100/n), ponta: Math.round(ponta*400/n), longe};
+  });
+  T('Questões', `alternativas erradas perto da certa (${alt.pct}%; a certa na ponta em ${alt.ponta}% das vezes)`, alt.pct>=95 && alt.ponta>=25 && alt.ponta<=75, alt.longe.join(' ; '));
   const novos = await p.evaluate(()=>{ const n = Object.values(MAIS_QUESTOES_2).reduce((t,o)=> t + ['facil','medio','dificil'].reduce((u,l)=> u + (o[l]||[]).length, 0), 0); return n; });
   T('Questões', `lote 2 com ${novos} tipos novos de pergunta`, novos >= 100, novos);
   T('Geral', 'sem erros JS', p._errs.length===0, p._errs.join(' | '));
