@@ -183,8 +183,9 @@ function renderDrillButton(container, subjectId, difficulty){
 
 function startSession(subjectId, difficulty, total){
   const subj = SUBJECTS.find(s=>s.id===subjectId);
-  const {ex, signature} = genQuestionAvoidingRepeat(subj, difficulty, null);
-  state.session = {subjectId, difficulty, index:0, total: total||5, correct:0, wrong:0, results:[], log:[], checked:false, wasCorrect:null, current: ex, lastSignature: signature};
+  const rodizio = {};
+  const {ex, signature} = genQuestionAvoidingRepeat(subj, difficulty, null, rodizio);
+  state.session = {subjectId, difficulty, index:0, total: total||5, correct:0, wrong:0, results:[], log:[], checked:false, wasCorrect:null, current: ex, lastSignature: signature, rodizio};
   const d = exbData(); d.last = {subjectId, difficulty, total: total||5, ts: Date.now()}; saveExb(d);
   go('exerciseSession');
 }
@@ -400,7 +401,7 @@ function exerciseSessionScreen(){
       sess.index++;
       sess.checked=false; sess.wasCorrect=null;
       if(sess.index < sess.total){
-        const {ex, signature} = genQuestionAvoidingRepeat(s, sess.difficulty, sess.lastSignature);
+        const {ex, signature} = genQuestionAvoidingRepeat(s, sess.difficulty, sess.lastSignature, sess.rodizio || (sess.rodizio = {}));
         sess.current = ex;
         sess.lastSignature = signature;
       }
@@ -840,7 +841,7 @@ function challengeSessionScreen(){
       sess.checked=false; sess.wasCorrect=null;
       if(sess.index < sess.total){
         const nextSubject = chPickSubject(sess);
-        const {ex, signature} = genQuestionAvoidingRepeat(nextSubject, sess.difficulty, sess.lastSignature);
+        const {ex, signature} = genQuestionAvoidingRepeat(nextSubject, sess.difficulty, sess.lastSignature, sess.rodizio || (sess.rodizio = {}));
         sess.currentSubjectId = nextSubject.id;
         sess.current = ex;
         sess.lastSignature = signature;
@@ -960,7 +961,7 @@ function ptNextQuestion(sess){
   sess.lvlMsg = '';
   if(L2 && L2.up){ sess.lvlMsg = '⬆ subiu'; L2.up = false; }
   else if(L2 && L2.down){ sess.lvlMsg = '⬇ mais leve'; L2.down = false; }
-  const {ex, signature} = genQuestionAvoidingRepeat(subject, difficulty, sess.lastSignature);
+  const {ex, signature} = genQuestionAvoidingRepeat(subject, difficulty, sess.lastSignature, sess.rodizio || (sess.rodizio = {}));
   sess.currentSubjectId = subject.id;
   sess.difficulty = difficulty;
   sess.current = ex;
@@ -975,11 +976,47 @@ function questionSignature(ex){
 /* gera uma questão de [subject/difficulty] tentando não repetir a última pergunta exata.
    como os geradores são aleatórios, às vezes sorteiam os mesmos números de novo — aqui a
    gente tenta de novo (até um limite) até sair algo diferente do que apareceu por último. */
-function genQuestionAvoidingRepeat(subject, difficulty, lastSignature){
+/* rodizio (opcional, um objeto guardado na sessão): passa por todos os tipos de pergunta
+   do assunto/nível, em ordem embaralhada, antes de repetir algum — assim uma fase de 5
+   perguntas não traz o mesmo tipo várias vezes só trocando os números. */
+function nextTipo(gen, key, rodizio){
+  if(!rodizio || !gen || !gen.tipos || !gen.tipo) return null;
+  let fila = rodizio[key];
+  if(!fila || !fila.length){
+    fila = shuffle(Array.from({length:gen.tipos}, (_,i)=> i));
+    // não começa a nova volta pelo mesmo tipo que fechou a anterior
+    if(fila.length > 1 && fila[0] === rodizio[key+':ult']) fila.push(fila.shift());
+    rodizio[key] = fila;
+  }
+  const k = fila.shift(); rodizio[key+':ult'] = k;
+  return k;
+}
+/* "molde" do enunciado: o texto sem os números e nomes — duas perguntas com o mesmo molde
+   parecem a mesma pergunta pro aluno, mesmo vindo de tipos diferentes */
+function questionMolde(ex){
+  return String(ex && ex.question || '').replace(/<[^>]+>/g,'').replace(/[−-]?\d+([.,]\d+)?/g,'#')
+    .replace(/\b(Ana|Bruno|Carla|Davi|Lia|Caio|Júlia|Pedro|Bia|Theo|Lara|Rafa|Malu|Enzo|Sofia|Gael)\b/g,'N').slice(0,50);
+}
+function genQuestionAvoidingRepeat(subject, difficulty, lastSignature, rodizio){
   let ex, sig;
   let attempts = 0;
+  const gen = subject.gen[difficulty], key = subject.id+'.'+difficulty;
+  let k = nextTipo(gen, key, rodizio);
+  if(k!==null){
+    // pula tipos que saem com o mesmo enunciado de uma das 2 últimas perguntas (tenta os outros da fila)
+    const recentes = rodizio[key+':moldes'] || (rodizio[key+':moldes'] = []);
+    for(let t=0; t<gen.tipos; t++){
+      ex = gen.tipo(k);
+      if(!recentes.includes(questionMolde(ex))) break;
+      const fila = rodizio[key];
+      if(fila && fila.length){ fila.push(k); k = fila.shift(); }
+      else k = (k + 1 + randInt(0, gen.tipos - 2)) % gen.tipos;   // fim da fila: tenta outro tipo qualquer
+      rodizio[key+':ult'] = k;
+    }
+    recentes.push(questionMolde(ex)); if(recentes.length > 2) recentes.shift();
+  }
   do{
-    ex = subject.gen[difficulty]();
+    if(attempts > 0 || k===null) ex = k===null ? gen() : gen.tipo(k);
     sig = questionSignature(ex);
     attempts++;
   } while(sig === lastSignature && attempts < 8);

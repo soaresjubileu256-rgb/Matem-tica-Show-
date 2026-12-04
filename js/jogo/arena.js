@@ -226,13 +226,10 @@ function dailyNumber(k){ return Math.round((new Date(k+'T12:00') - new Date(DAIL
 function dailyQuestions(k, track){
   track = track || 'fund';
   // desafios de antes dos tipos novos de questão: gera como antes (a correção bate com o que foi respondido)
-  if(typeof MQ_DESDE!=='undefined' && k < MQ_DESDE && !MQ_DESLIGADO){
-    MQ_DESLIGADO = true;
-    try{ return dailyQuestions(k, track); } finally { MQ_DESLIGADO = false; }
-  }
-  if(typeof MQ_LOTE2_DESDE!=='undefined' && k < MQ_LOTE2_DESDE && !MQ_SEM_LOTE2 && !MQ_DESLIGADO){
-    MQ_SEM_LOTE2 = true;
-    try{ return dailyQuestions(k, track); } finally { MQ_SEM_LOTE2 = false; }
+  // só os tipos de questão que já existiam nessa data (a correção bate com o que foi respondido)
+  if(typeof MQ_ATE!=='undefined' && MQ_ATE===null){
+    MQ_ATE = k;
+    try{ return dailyQuestions(k, track); } finally { MQ_ATE = null; }
   }
   return withSeed(dailySeed(k)*10 + (track==='em' ? 1 : 0), ()=>{
     const ids = shuffle(dailyTrackIds(track)).slice(0, DAILY_N);
