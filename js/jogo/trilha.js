@@ -122,7 +122,51 @@ function answerLabel(ex){
   if(ex.type==='xy') return `x = ${fmt(ex.answer.x)}  ·  y = ${fmt(ex.answer.y)}`;
   return ex.displayAnswer!==undefined ? String(ex.displayAnswer) : fmt(ex.answer);
 }
+/* alternativas erradas PARECIDAS com a certa (desde 05/12/2026):
+   - perto da resposta, na mesma "escala" (27000 → 26000, 28000…; 1,3 → 1,2, 1,4…; 54 → 53, 45…);
+   - a certa cai em qualquer posição (não fica sempre no meio das outras);
+   - erros comuns: sinal trocado, algarismos invertidos, vírgula no lugar errado.
+   Desafios do Dia de antes dessa data usam o jeito antigo (buildOptionsAntigo), pra não mudar. */
+const OPC_DESDE = '2026-12-05';
+function nearNumberOptions(a, label){
+  const r = v=> Math.round(v*1e6)/1e6;
+  const dec = (String(a).split('.')[1]||'').length;
+  let u = 1;
+  if(dec) u = Math.pow(10,-dec);
+  else if(a!==0){ let t = Math.abs(a); while(t%10===0 && t>=10){ t/=10; u*=10; } }
+  const ok = v=> v!==a && Number.isFinite(v) && (a<0 || v>=0) && !(a>3 && v===0);
+  // número redondo (30, 27000): mistura vizinhos redondos (20, 40) com quase iguais (29, 31)
+  const lado = sg=> (u>=10 ? [u, u/10, 2*u/10, 2*u, 3*u] : [u, 2*u, 3*u]).map(d=> r(a+sg*d)).filter(ok);
+  const abaixo = shuffle(lado(-1).slice(0,3)), acima = shuffle(lado(1).slice(0,3));
+  // quantas ficam abaixo da certa: 0 a 3, sorteado (a certa pode ser a menor, a maior ou do meio)
+  let nb = randInt(0,3);
+  nb = Math.min(nb, abaixo.length); if(3-nb > acima.length) nb = Math.min(abaixo.length, 3 - acima.length);
+  const esc = abaixo.slice(0,nb).concat(acima.slice(0, 3-nb));
+  // erros comuns (entram no lugar de uma das próximas, às vezes)
+  const comuns = [];
+  if(a<0) comuns.push(-a);
+  if(!dec && Math.abs(a/u)>=12){ const b = Math.abs(a/u), sd = String(b), sw = sd.slice(0,-2)+sd.slice(-1)+sd.slice(-2,-1);
+    if(sw[0]!=='0' && sw!==sd) comuns.push(Math.sign(a)*Number(sw)*u); }
+  if(dec) comuns.push(r(a*10), r(a/10));
+  const cm = shuffle(comuns.filter(v=> ok(v) && !esc.includes(v)));
+  if(cm.length && esc.length===3 && Math.random()<0.6) esc[randInt(0,2)] = cm[0];
+  return esc.map(label);
+}
 function buildOptions(ex){
+  if(typeof MQ_ATE!=='undefined' && MQ_ATE!==null && MQ_ATE < OPC_DESDE) return buildOptionsAntigo(ex);
+  const correct = answerLabel(ex);
+  const tipoSimples = ex.type!=='pair' && ex.type!=='xy' && !(typeof ex.displayAnswer==='string' && ex.displayAnswer.includes('/'));
+  if(!tipoSimples) return buildOptionsAntigo(ex);
+  const a = Number(ex.answer);
+  const label = v=> ex.displayAnswer!==undefined && Number.isInteger(v) ? String(v) : fmt(v);
+  const picked = [...new Set(nearNumberOptions(a, label))].filter(l=> l!==correct).slice(0,3);
+  for(let k=1; picked.length<3 && k<60; k++){
+    const extra = label(Math.round((a + k*(k%2?1:-1)*Math.max(1, Math.abs(a)/20))*100)/100);
+    if(extra!==correct && !picked.includes(extra) && (a<0 || !extra.startsWith('-'))) picked.push(extra);
+  }
+  return shuffle([correct, ...picked]).map(l=>({label:l, ok:l===correct}));
+}
+function buildOptionsAntigo(ex){
   const correct = answerLabel(ex);
   const cands = [];
   if(ex.type==='pair'){
