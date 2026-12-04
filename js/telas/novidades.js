@@ -10,6 +10,10 @@
    maior que o anterior.
    ========================================================= */
 const NEWS = [
+  {v:39, date:'2026-12-05', title:'Menos perguntas repetidas', items:[
+    {ico:'🔀', t:'Perguntas variadas na Trilha', d:'Cada fase agora passa por tipos diferentes de pergunta antes de repetir algum, e evita duas perguntas seguidas com o mesmo enunciado mudando só os números.', go:'path'},
+    {ico:'➕', t:'Mais tipos de pergunta', d:'Entraram perguntas novas em mais de 40 níveis: sequências com figuras, bactérias e pH em logaritmos, apertos de mão em combinatória, roda-gigante no ciclo trigonométrico e muito mais.'}
+  ]},
   {v:38, date:'2026-11-27', title:'Subir de nível ficou mais bonito', items:[
     {ico:'🏅', t:'Medalha de nível', d:'Ao subir de nível aparece uma medalha dourada com louros, o seu título (com aviso quando é um título novo) e quantos níveis faltam pro próximo.', go:'progress'}
   ]},

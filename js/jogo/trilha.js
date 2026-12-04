@@ -417,7 +417,7 @@ function newLessonQuestion(sess){
     if(j >= 0 && j < order.length){ diff = order[j]; adapt = sess.adaptNext; }
     sess.adaptNext = null;
   }
-  const {ex, signature} = genQuestionAvoidingRepeat(subj, diff, sess.lastSignature);
+  const {ex, signature} = genQuestionAvoidingRepeat(subj, diff, sess.lastSignature, sess.rodizio || (sess.rodizio = {}));
   sess.lastSignature = signature;
   return {ex, subjectId:subj.id, diff, opts: buildOptions(ex), adapt};
 }

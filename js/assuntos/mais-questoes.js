@@ -697,7 +697,7 @@ Object.assign(MAIS_QUESTOES, {
         return mkSingle(`Um produto custa R$ ${v} em ${n}x sem juros ou à vista com ${d}% de desconto. Quantos reais economiza quem paga à vista?`, v*d/100, [`Desconto: ${d}% de ${v} = ${v*d/100}.`, `Economia = R$ ${v*d/100}`]); },
     ],
     dificil:[
-      ()=>{ const ent=randInt(2,10)*100, i=pick([5,10]), rest=randInt(2,10)*100, par=rest*(1+i/100), vista=ent+rest;
+      ()=>{ const ent=randInt(2,10)*100, i=pick([5,10]), rest=randInt(2,10)*100, par=rest*(100+i)/100, vista=ent+rest;
         return mkSingle(`À vista, um produto custa R$ ${vista}. A prazo: R$ ${ent} de entrada e mais R$ ${par} um mês depois. Qual é a taxa de juros mensal (em %)?`, i, [`Depois da entrada, ficaram devendo ${vista} − ${ent} = ${rest}.`, `Pagaram ${par} por esses ${rest}: juros de ${par-rest}.`, `${par-rest} ÷ ${rest} = ${i}%`]); },
     ],
   },
@@ -999,29 +999,40 @@ Object.assign(MAIS_QUESTOES, {
 });
 
 /* O Desafio do Dia recria as perguntas pela semente (data) pra mostrar a correção.
-   Pros dias anteriores aos tipos novos, a geração tem que ser igual à antiga: com
-   MQ_DESLIGADO = true os geradores usam só o tipo antigo (sem gastar sorteio). */
-const MQ_DESDE = '2026-11-08';
-let MQ_DESLIGADO = false;
-/* lote 2 (mais-questoes-2.js): Desafios do Dia de antes desta data são recriados sem ele */
-const MQ_LOTE2_DESDE = '2026-11-27';
-let MQ_SEM_LOTE2 = false;
+   Cada lote de tipos novos tem a data em que entrou: pra recriar um desafio antigo,
+   MQ_ATE recebe a data dele e só entram os lotes que já existiam nesse dia, com o
+   mesmo sorteio de antes (mesmos números pra mesma semente). MQ_ATE = null: todos. */
+const MQ_DESDE = '2026-11-08';        // lote 1 (este arquivo)
+const MQ_LOTE2_DESDE = '2026-11-27';  // lote 2 (mais-questoes-2.js)
+const MQ_LOTE3_DESDE = '2026-12-05';  // lote 3 (mais-questoes-3.js)
+let MQ_ATE = null;
+const MQ_LOTES = [
+  [MQ_DESDE, MAIS_QUESTOES],
+  [MQ_LOTE2_DESDE, typeof MAIS_QUESTOES_2!=='undefined' ? MAIS_QUESTOES_2 : {}],
+  [MQ_LOTE3_DESDE, typeof MAIS_QUESTOES_3!=='undefined' ? MAIS_QUESTOES_3 : {}],
+];
 
-/* liga os tipos novos aos geradores de cada assunto */
+/* liga os tipos novos aos geradores de cada assunto.
+   s.gen[nível]() sorteia um tipo (todos com a mesma chance; o último é o gerador antigo);
+   s.gen[nível].tipos e s.gen[nível].tipo(k) deixam a Trilha e os Exercícios
+   passarem por todos os tipos antes de repetir (veja genQuestionAvoidingRepeat). */
 SUBJECTS.forEach(s=>{
   if(!s.gen) return;
-  const e1 = MAIS_QUESTOES[s.id] || {}, e2 = (typeof MAIS_QUESTOES_2!=='undefined' && MAIS_QUESTOES_2[s.id]) || {};
   ['facil','medio','dificil'].forEach(lv=>{
-    const l1 = e1[lv] || [], todos = l1.concat(e2[lv] || []), base = s.gen[lv];
-    if(!todos.length || !base) return;
-    s.gen[lv] = ()=>{
-      if(MQ_DESLIGADO) return base();
-      // sem o lote 2, o sorteio é exatamente o de antes (mesmos números pra mesma semente)
-      const list = MQ_SEM_LOTE2 ? l1 : todos;
+    const base = s.gen[lv];
+    if(!base) return;
+    const lotes = MQ_LOTES.map(([desde, obj])=> [desde, ((obj[s.id]||{})[lv]) || []]).filter(([,l])=> l.length);
+    if(!lotes.length) return;
+    const todos = [].concat(...lotes.map(([,l])=> l));
+    const lista = ()=> MQ_ATE===null ? todos : [].concat(...lotes.filter(([desde])=> desde <= MQ_ATE).map(([,l])=> l));
+    const tipo = (list, k)=>{ if(k >= list.length) return base(); try{ return list[k](); }catch(e){ return base(); } };
+    const fn = ()=>{
+      const list = lista();
       if(!list.length) return base();
-      const k = randInt(0, list.length); // 0..n: o último é o gerador antigo
-      if(k === list.length) return base();
-      try{ return list[k](); }catch(e){ return base(); }
+      return tipo(list, randInt(0, list.length)); // 0..n: o último é o gerador antigo
     };
+    fn.tipos = todos.length + 1;
+    fn.tipo = k=> tipo(todos, k);
+    s.gen[lv] = fn;
   });
 });
