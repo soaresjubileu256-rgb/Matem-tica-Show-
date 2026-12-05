@@ -348,6 +348,12 @@ async function removeErrorEntry(id){
   const i = errs.findIndex(e=>e.id===id);
   if(i>=0){ errs.splice(i,1); await saveErrors(); }
 }
+/* limpa o caderno: todas as questões ou só as de um assunto */
+async function clearErrors(subjectId){
+  const errs = await loadErrors();
+  for(let i=errs.length-1; i>=0; i--) if(!subjectId || errs[i].subjectId===subjectId) errs.splice(i,1);
+  await saveErrors();
+}
 function errorsScreen(){
   const wrap = document.createElement('div');
   wrap.appendChild(topbar('🔁 Caderno de erros', true, ()=>go('content')));
@@ -431,6 +437,14 @@ function errorsScreen(){
         list.appendChild(card);
       });
       if(shown.length > 40) list.appendChild(h(`<p class="ar-muted" style="text-align:center">Mostrando 40 de ${shown.length}. Filtre por assunto pra ver mais.</p>`));
+      // limpar: com "Todas" apaga o caderno inteiro; com um assunto escolhido, só os erros dele
+      const nome = filter==='all' ? '' : subjById(filter).name;
+      const lp = h(`<button type="button" class="er-clear">🧹 ${filter==='all' ? 'Limpar caderno de erros' : 'Limpar erros de ' + escHTML(nome)}</button>`);
+      lp.onclick = ()=> showConfirm({icon:'🧹', title: filter==='all' ? 'Limpar o caderno?' : `Limpar erros de ${nome}?`,
+          message: `${shown.length} ${shown.length===1?'questão sai':'questões saem'} do caderno de erros e não ${shown.length===1?'volta':'voltam'} mais pra revisão. Seu progresso e suas questões aprendidas continuam.`,
+          ok:'Limpar', cancel:'Cancelar', danger:true})
+        .then(async ok=>{ if(ok){ await clearErrors(filter==='all' ? null : filter); if(filter!=='all') state.errFilter = 'all'; render(); } });
+      list.appendChild(lp);
     }
     paint();
     c.appendChild(chips); c.appendChild(subjBar); c.appendChild(list);

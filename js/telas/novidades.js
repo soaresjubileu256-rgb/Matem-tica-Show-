@@ -10,6 +10,9 @@
    maior que o anterior.
    ========================================================= */
 const NEWS = [
+  {v:41, date:'2026-12-05', title:'Limpar o caderno de erros', items:[
+    {ico:'🧹', t:'Botão Limpar no caderno de erros', d:'No fim da lista do Caderno de erros tem o botão Limpar: apaga todas as questões, ou só as de um assunto se você escolher um nos filtros. Antes ele pergunta se você tem certeza.', go:'errors'}
+  ]},
   {v:40, date:'2026-12-05', title:'Alternativas mais caprichadas', items:[
     {ico:'🎯', t:'Alternativas parecidas com a certa', d:'As alternativas erradas agora ficam pertinho da resposta certa (27000, 26800, 27200…) e trazem erros comuns, como algarismos trocados ou a vírgula no lugar errado. Não dá mais pra acertar no chute: faça a conta!', go:'path'}
   ]},
