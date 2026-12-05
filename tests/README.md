@@ -27,7 +27,7 @@ node tests/rodar.js
 | `t-inicio.js` | Ordem do Início (sem coração, moedas e ofensiva) e cartão do jogador no Progresso |
 | `t-jogo.js` | Protetor de ofensiva, vidas e revisão de erros, presente de nível, prêmio surpresa, missão da semana, Loja e conquistas |
 | `t-conta.js` | Criar conta, senha certa/errada e levar a conta pra outro celular |
-| `t-erros.js` | Aviso de "errou 3 seguidas" com a explicação |
+| `t-erros.js` | Aviso de "errou 3 seguidas" com a explicação; Caderno de erros: botão 🧹 Limpar (cancelar não apaga, com assunto escolhido limpa só ele, sem filtro limpa tudo) |
 | `t-amigo.js` | Desafiar amigo: código, mesmas perguntas e partida completa entre duas contas |
 | `t-leve.js` | Gravação agrupada não perde respostas (recarregar, sair da conta), cópia automática só quando muda, confete não acumula |
 | `t-trilha.js` | Trilha em mapa de aventura: fase feita, atual (com o Pi) e trancada, trilha dourada, Rever fases, cliques e tema claro |
